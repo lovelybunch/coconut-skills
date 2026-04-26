@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin.json",
+  "name": "coconut-skills",
+  "version": "0.1.0",
+  "description": "Author and run skills on Coconut instances. Includes coconut-skills-creator, a meta-skill that turns plain-English goals or rough step lists into well-formed Coconut SKILL.md files that drive the `nut` CLI.",
+  "author": {
+    "name": "lovelybunch"
+  },
+  "homepage": "https://github.com/lovelybunch/coconut-skills",
+  "repository": "https://github.com/lovelybunch/coconut-skills",
+  "license": "Apache-2.0",
+  "keywords": ["coconut", "skills", "nut", "agent", "automation"]
+}

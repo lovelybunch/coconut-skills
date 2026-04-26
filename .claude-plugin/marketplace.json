@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "coconut-skills",
+  "description": "Skills for working with Coconut — a platform for provisioning AI agent VM instances. Currently includes a meta-skill for authoring new Coconut skills.",
+  "owner": {
+    "name": "lovelybunch"
+  },
+  "plugins": [
+    {
+      "name": "coconut-skills",
+      "description": "Author and run skills on Coconut instances. Includes coconut-skills-creator, a meta-skill that turns plain-English goals or rough step lists into well-formed Coconut SKILL.md files that drive the `nut` CLI.",
+      "source": "./plugins/coconut-skills",
+      "category": "development",
+      "homepage": "https://github.com/lovelybunch/coconut-skills"
+    }
+  ]
+}
