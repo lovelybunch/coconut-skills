@@ -2,7 +2,7 @@
 
 Canonical syntax for the `nut` commands generated skills will most often use. Pulled from https://docs.coconut.dev/cli/*. Refer to the live docs if syntax seems off.
 
-This reference covers `task`, `knowledge`, `context`, `resource`, `connect`, and `skill`. It also covers the ergonomic `nut notify` / `nut connect coconut call` forms that appear in user-authored skills but aren't (yet) documented.
+This reference covers `task`, `knowledge`, `context`, `resource`, `connect`, `coconut`, and `skill`. It also covers the ergonomic `nut notify` form that appears in user-authored skills.
 
 ## `nut task` — create/manage tasks
 
@@ -128,25 +128,89 @@ nut connect proxy stripe GET /v1/customers/cus_abc123
 
 App slugs from `nut connect list`: typically `slack`, `google_drive`, `hubspot`, `figma`, `stripe`, `linear`, `notion`, etc.
 
-### Ergonomic shorthand forms (seen in user-authored skills)
+### Ergonomic notification shorthand
 
-These forms appear in hand-written Coconut skills. Use them freely in generated skills — the runtime (Claude Code on a Coconut) handles unknown subcommands gracefully and will translate to `nut connect proxy` if the shorthand isn't recognized. No need to scaffold fallback comments.
+This form appears in hand-written Coconut skills. Use it freely in generated skills when Slack is the completion signal. No need to scaffold fallback comments.
 
 ```
 # Post a Slack message
 nut notify slack "Message here"
-
-# Call a tool on another Coconut instance
-nut connect coconut call <tool_name> --args '<json>'
-# Example:
-nut connect coconut call tasks_create --args '{"coconutId":"cca982ae-d5c4-46f4-917d-d7ea333d40c9","title":"Title","content":"Body"}'
 ```
-
-Cross-Coconut tool names mirror the API: `tasks_create`, `context_get`, `context_set`, `knowledge_create`, etc. The `coconutId` identifies which Coconut to target.
 
 ### Authentication note
 
 `nut connect` requires `COCONUT_CALLBACK_TOKEN` to be set in the environment (or passed via `--token`). Generated skills don't need to mention this — it's assumed to be configured on the instance.
+
+---
+
+## `nut coconut` — call peer Coconut instances
+
+Use `nut coconut` when a generated skill needs to reach another Coconut instance through the hosted Coconut MCP endpoint. This replaces the former connector-based command path. Keep local workspace commands (`nut task`, `nut knowledge`, `nut context`, `nut skill`) separate from peer-Coconut commands (`nut coconut task`, `nut coconut knowledge`, `nut coconut context`, `nut coconut skill`).
+
+Start with discovery if the target is not already known:
+
+```
+nut coconut list                 # visible Coconut instances
+nut coconut health               # health and latency for eligible instances
+nut coconut tools                # exposed MCP tools and input schemas
+```
+
+Most peer-Coconut commands accept exactly one target selector:
+
+- `--name <name>` — resolve a human-readable Coconut name. Prefer this in generated skills when the name is stable.
+- `--id <coconutId>` — target an exact Coconut ID. Prefer this when exactness matters or the ID is already known.
+
+Prefer typed wrappers when they exist:
+
+```
+# Tasks on a peer Coconut
+nut coconut task list --name coconut-research
+nut coconut task get cp-1234567890 --name coconut-research
+nut coconut task create --name coconut-research \
+  --title "Review docs" \
+  --content "Check the Coconut CLI docs for stale examples."
+nut coconut task update cp-1234567890 --name coconut-research --status review
+
+# Knowledge on a peer Coconut
+nut coconut knowledge search "deployment" --name coconut-research --limit 5
+nut coconut knowledge get runbook.md --name coconut-research
+nut coconut knowledge create --name coconut-research \
+  --title "Release checklist" \
+  --content "# Release checklist\n\n1. Verify docs\n2. Run tests"
+
+# Context from a peer Coconut
+nut coconut context --name coconut-research --keys role,team,memory
+
+# Skills and jobs on a peer Coconut
+nut coconut skill list --name coconut-research
+nut coconut skill get reviewer --name coconut-research
+nut coconut job list --name coconut-research
+nut coconut job get daily-digest --name coconut-research
+```
+
+Use the raw MCP escape hatch when a newly exposed peer tool is not wrapped yet:
+
+```
+# Call a peer Coconut MCP tool by name
+nut coconut call <tool_name> --name <coconutName> --args '<json>'
+
+# Build simple arguments without shell-quoting a whole JSON object
+nut coconut call tasks_create --name coconut-research \
+  --arg title="Review docs" \
+  --arg content="Check docs" \
+  --arg priority='"high"'
+
+# Use an exact target ID and a structured JSON argument object
+nut coconut call tasks_create \
+  --id cca982ae-d5c4-46f4-917d-d7ea333d40c9 \
+  --args '{"title":"Title","content":"Body"}'
+```
+
+Cross-Coconut tool names mirror the MCP API: `tasks_list`, `tasks_create`, `context_get`, `knowledge_search`, `knowledge_create`, `skills_list`, `skills_get`, and similar. When using `--name` or `--id`, the CLI inserts the selected `coconutId` into the MCP arguments for you, so generated skills should not also include `coconutId` in `--args` unless they are intentionally overriding a file payload.
+
+### Authentication note
+
+`nut coconut` uses the same control-plane authentication behavior as connector commands: `COCONUT_CALLBACK_TOKEN`, `--token <token>`, or saved Coconut auth configuration. Generated skills don't need to mention this — it's assumed to be configured on the instance.
 
 ---
 

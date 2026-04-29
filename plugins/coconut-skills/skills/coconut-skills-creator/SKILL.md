@@ -1,6 +1,8 @@
 ---
 name: coconut-skills-creator
 description: Author Coconut skills — SKILL.md files that run inside a Coconut instance, driving the `nut` CLI to create tasks, update knowledge, manage context, and call third-party connectors. Use this skill whenever the user mentions writing a skill for Coconut, authoring a `.nut/` skill, creating a scheduled Coconut job, or any phrasing that involves automating work on a Coconut instance — goals like "draft a loop that generates tasks for me," "write a skill that pulls LinkedIn activity and notifies Slack," "turn this workflow into a Coconut skill," or rough step lists meant to run on a Coconut. Trigger this even when the user says "skill" without saying "Coconut," if the conversation context is clearly about Coconut (mentions of `nut`, `.nut/`, control plane, coconut instances, etc.) — better to engage and clarify than to miss it.
+metadata:
+  version: "1.0.1"
 ---
 
 # Coconut Skills Creator
@@ -64,14 +66,14 @@ Always show the full drafted SKILL.md to the user before considering yourself fi
 
 Read these as you draft — don't try to remember CLI syntax from memory, the docs are authoritative and the platform changes:
 
-- `references/nut-cli.md` — canonical `nut` command syntax: `task`, `resource`, `knowledge`, `context`, `connect`, `skill`. Pulled from https://docs.coconut.dev.
+- `references/nut-cli.md` — canonical `nut` command syntax: `task`, `resource`, `knowledge`, `context`, `connect`, `coconut`, `skill`. Pulled from https://docs.coconut.dev.
 - `references/nut-directory.md` — the `.nut/` directory layout and what lives where.
 - `references/skeleton.md` — the template a good Coconut skill looks like, with slots to fill in.
 - `references/examples.md` — five concrete example skills (self-task loop, LinkedIn activity, unmet-need brainstorm, market intel, cross-Coconut blog-post creation) to calibrate your sense of shape, depth, and voice.
 
-## Connectors and `nut connect`
+## Connectors, notifications, and peer Coconuts
 
-If the user's description mentions a third-party service, use `nut connect` to reach it. Canonical commands:
+If the user's description mentions a third-party service, use `nut connect` to reach it. Canonical third-party connector commands:
 
 - `nut connect list` — shows which connectors are available on this instance. Generated skills can include this as a self-check before using a connector.
 - `nut connect proxy <app> <method> <path> --body '<json>'` — the docs-accurate way to call any connected service.
@@ -79,9 +81,25 @@ If the user's description mentions a third-party service, use `nut connect` to r
 Your generated skills can also use ergonomic shorthand forms that appear in hand-written Coconut skills:
 
 - `nut notify slack "message"` — ergonomic Slack notification.
-- `nut connect coconut call <tool> --args '<json>'` — ergonomic cross-Coconut call (for reaching another Coconut instance's tools like `tasks_create`, `context_get`, etc.).
 
-**Use the shorthand.** It matches the voice of hand-written Coconut skills, and the runtime (Claude Code on a Coconut) handles unknown subcommands gracefully — if a shorthand isn't recognized, it'll translate to `nut connect proxy` on its own. You don't need to scaffold fallbacks into the generated skill.
+For peer-Coconut work, use the top-level `nut coconut` command, not the former connector-based command path. This reaches another Coconut instance through the hosted MCP endpoint and is the right interface for cross-Coconut tasks, knowledge, context, skills, and jobs.
+
+Prefer typed wrappers when they fit:
+
+- `nut coconut list` — discover visible peer Coconuts and their IDs/names.
+- `nut coconut task list --name <coconutName>` / `nut coconut task create --name <coconutName> --title "<title>" --content "<markdown>"` — read or create tasks on a peer Coconut.
+- `nut coconut knowledge search "<query>" --name <coconutName>` / `nut coconut knowledge get <path> --name <coconutName>` — search or read peer knowledge.
+- `nut coconut context --name <coconutName> --keys role,team,memory` — read peer context documents.
+- `nut coconut skill list --name <coconutName>` / `nut coconut skill get <skillId> --name <coconutName>` — inspect peer skills.
+
+Use the raw escape hatch only when a typed wrapper does not cover the needed MCP tool:
+
+- `nut coconut call <tool_name> --name <coconutName> --arg key=value` — call a peer Coconut MCP tool with simple arguments.
+- `nut coconut call <tool_name> --id <coconutId> --args '<json>'` — call by exact Coconut ID with a structured JSON argument object.
+
+When targeting a peer Coconut, prefer `--name` in hand-written/generated skills if the Coconut name is stable and human-readable. Prefer `--id` when exactness matters or the ID is already known.
+
+**Use the ergonomic forms.** They match the voice of hand-written Coconut skills. For third-party notifications, `nut notify slack` is fine; for peer-Coconut work, use the documented `nut coconut ...` commands directly. You don't need to scaffold fallback comments.
 
 ## Style for generated skills
 
